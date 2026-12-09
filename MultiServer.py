@@ -2648,6 +2648,9 @@ class ServerCommandProcessor(CommonCommandProcessor):
 
                 if hints:
                     self.ctx.notify_hints(team, hints)
+                    # AF: Hints auch an den Admin zurückgeben – der Charity-Bot zeigt den Fundort im Overlay
+                    for hint in hints:
+                        self.output(format_hint(self.ctx, team, hint))
 
                 else:
                     self.output("No hints found.")
@@ -2688,6 +2691,9 @@ class ServerCommandProcessor(CommonCommandProcessor):
                     hints = collect_hint_location_name(self.ctx, team, slot, location)
                 if hints:
                     self.ctx.notify_hints(team, hints)
+                    # AF: siehe _cmd_hint
+                    for hint in hints:
+                        self.output(format_hint(self.ctx, team, hint))
                 else:
                     self.output("No hints found.")
                 return True
