@@ -1,9 +1,1 @@
-{
-    "game": "Elden Ring",
-    "compatible_version": 7,
-    "minimum_ap_version": "0.6.6",
-    "world_version": "1.0.2",
-    "authors": [
-        "Alaric"
-    ]
-}
+{"game": "EldenRing", "minimum_ap_version": "0.6.7", "world_version": "0.2.0", "authors": ["Bedrock"], "compatible_version": 7, "version": 7}
