@@ -1223,6 +1223,33 @@ def send_items_to(ctx: Context, team: int, target_slot: int, *items: NetworkItem
             get_received_items(ctx, team, target, True).append(item)
 
 
+# AF Charity: Spiele, deren Client Items aus der eigenen Welt nicht übers Netz annimmt (sie liegen physisch im Spiel).
+# Hakt ein Admin dort Checks ab (/send_location, /send_location_ids – auch per Tracker/Dashboard), gehen die eigenen
+# Items zusätzlich als „vom Server“ raus, wie bei /send. Sonst wären sie mit dem Check verloren.
+AF_RESEND_OWN_ITEM_GAMES = {"EldenRing"}
+
+
+def af_register_admin_checks(ctx: Context, team: int, slot: int, locations: typing.Iterable[int]) -> int:
+    """register_location_checks für Admin-Befehle; schickt bei AF_RESEND_OWN_ITEM_GAMES die eigenen Items nach.
+    Liefert die Zahl nachgeschickter Items."""
+    locations = set(locations)
+    own: list[NetworkItem] = []
+    if ctx.games.get(slot) in AF_RESEND_OWN_ITEM_GAMES:
+        slot_locations = ctx.locations[slot]
+        for location in sorted(locations - ctx.location_checks[team, slot]):
+            if location in slot_locations:
+                item_id, target_player, flags = slot_locations[location]
+                if target_player == slot:
+                    own.append(NetworkItem(item_id, -1, 0, flags))
+    register_location_checks(ctx, team, slot, locations)
+    if own:
+        send_items_to(ctx, team, slot, *own)
+        send_new_items(ctx)
+        ctx.broadcast_text_all(f"{ctx.player_names[(team, slot)]}: {len(own)} eigene Item(s) nachgeschickt "
+                               f"(liegen sonst nur im Spiel)")
+    return len(own)
+
+
 def register_location_checks(ctx: Context, team: int, slot: int, locations: typing.Iterable[int],
                              count_activity: bool = True):
     slot_locations = ctx.locations[slot]
@@ -2555,7 +2582,7 @@ class ServerCommandProcessor(CommonCommandProcessor):
         if not valid:
             self.output(f"No matching locations for {name}")
             return False
-        register_location_checks(self.ctx, team, slot, sorted(valid))
+        af_register_admin_checks(self.ctx, team, slot, sorted(valid))
         self.output(f"{name}: {len(valid)} location(s) checked by admin")
         return True
 
@@ -2608,10 +2635,10 @@ class ServerCommandProcessor(CommonCommandProcessor):
 
             if usable:
                 if isinstance(location, int):
-                    register_location_checks(self.ctx, team, slot, [location])
+                    af_register_admin_checks(self.ctx, team, slot, [location])
                 else:
                     seeked_location: int = self.ctx.location_names_for_game(self.ctx.games[slot])[location]
-                    register_location_checks(self.ctx, team, slot, [seeked_location])
+                    af_register_admin_checks(self.ctx, team, slot, [seeked_location])
                 return True
             else:
                 self.output(response)
